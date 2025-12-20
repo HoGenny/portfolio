@@ -1,0 +1,141 @@
+---
+title: "나만의 포트폴리오를 1분 만에: Polioo 플랫폼 개발기"
+date: "2025-05-30"
+author: "신호진"
+category: "Web Development"
+tags: ["Node.js", "AWS S3", "MongoDB", "Express", "Automation"]
+---
+
+# 프로젝트 개요
+
+개발자와 디자이너에게 포트폴리오는 필수적인 요소지만, 매번 웹사이트를 처음부터 구축하는 것은 큰 부담입니다. **Polioo**는 "복잡한 코딩 없이 데이터 입력만으로 나만의 웹사이트를 만들 수 없을까?"라는 질문에서 시작된 프로젝트입니다.
+
+## 🎯 목표
+사용자가 폼(Form)에 데이터를 입력하면 미리 준비된 템플릿과 결합하여 **HTML을 자동 생성**하고, 이를 AWS S3에 업로드하여 **즉시 접속 가능한 URL을 제공**하는 원스톱 플랫폼을 구축하는 것이 목표입니다.
+
+
+
+---
+
+# 🛠 Tech Stack & Environment
+
+* **Frontend**: HTML5, CSS3 (Bootstrap), Vanilla JS
+* **Backend**: Node.js, Express.js
+* **Database**: MongoDB (User Data & Thumbnails)
+* **Infrastructure**: AWS S3 (Static Hosting), Render (Backend), Netlify (Frontend)
+* **Key Libraries**: `aws-sdk`, `cheerio`, `mongoose`
+
+---
+
+# 💡 핵심 구현 내용
+
+## 1. 자체 템플릿 엔진 로직 (Custom Template Engine)
+EJS나 Pug 같은 무거운 템플릿 엔진 라이브러리를 사용하는 대신, 성능 최적화와 커스터마이징 용이성을 위해 **String Replacement** 기반의 경량화된 로직을 직접 구현했습니다.
+
+백엔드에서 HTML 템플릿 파일을 읽어온 뒤, 사용자가 입력한 데이터로 플레이스홀더(`{{key}}`)를 치환하는 방식입니다.
+
+```javascript:utils/generateHTML.js
+const fs = require('fs');
+const path = require('path');
+
+const generatePortfolio = (templateName, userData) => {
+    // 1. 템플릿 파일 로드
+    const templatePath = path.join(__dirname, `../templates/${templateName}.html`);
+    let htmlContent = fs.readFileSync(templatePath, 'utf8');
+
+    // 2. 데이터 치환 (Placeholder Replacement)
+    // 정규표현식을 사용하여 모든 {{key}} 패턴을 찾아 사용자 데이터로 변경
+    htmlContent = htmlContent.replace(/{{name}}/g, userData.name);
+    htmlContent = htmlContent.replace(/{{role}}/g, userData.role);
+    htmlContent = htmlContent.replace(/{{about}}/g, userData.about);
+    
+    // 배열 데이터(스킬 등)는 HTML 리스트로 변환하여 주입
+    const skillsHtml = userData.skills.map(skill => `<li>${skill}</li>`).join('');
+    htmlContent = htmlContent.replace(/{{skills}}/g, skillsHtml);
+
+    return htmlContent;
+};
+```
+
+## 2. AWS S3 기반 정적 웹 호스팅 자동화
+생성된 HTML 문자열을 파일로 저장하지 않고, AWS SDK를 이용해 S3 버킷에 직접 스트림으로 업로드합니다. 이때 가장 중요한 것은 파일이 '다운로드'되지 않고 '웹페이지'로 보이도록 설정하는 것입니다.
+
+```javascript
+const AWS = require('aws-sdk');
+const s3 = new AWS.S3();
+
+const uploadToS3 = async (fileName, htmlContent) => {
+    const params = {
+        Bucket: process.env.AWS_BUCKET_NAME,
+        Key: `portfolios/${fileName}`, // 저장 경로 (예: user123/index.html)
+        Body: htmlContent,
+        ACL: 'public-read', // 외부 접근 허용
+        
+        // 핵심: 브라우저가 HTML로 해석하도록 MIME Type 명시
+        ContentType: 'text/html; charset=utf-8' 
+    };
+
+    try {
+        const data = await s3.upload(params).promise();
+        return data.Location; // 생성된 퍼블릭 URL 반환
+    } catch (error) {
+        console.error("S3 Upload Error:", error);
+        throw error;
+    }
+};
+```
+
+## 3. 동적 썸네일 추출 (Cheerio)
+
+사용자가 생성한 포트폴리오를 대시보드에서 쉽게 식별할 수 있도록, 생성된 HTML에서 대표 이미지를 추출하여 MongoDB에 저장합니다. cheerio를 사용하여 DOM을 파싱했습니다.
+
+```javascript
+const cheerio = require('cheerio');
+
+const extractThumbnail = (htmlContent) => {
+    const $ = cheerio.load(htmlContent);
+    
+    // 1. Open Graph 이미지 우선 탐색
+    let imageUrl = $('meta[property="og:image"]').attr('content');
+    
+    // 2. 없으면 첫 번째 img 태그 탐색
+    if (!imageUrl) {
+        imageUrl = $('img').first().attr('src');
+    }
+    
+    return imageUrl || '/assets/default-thumbnail.png'; // 기본 이미지 처리
+};
+```
+
+---
+
+# ⚠️ 트러블슈팅 (Troubleshooting)
+
+## 문제 1: S3 업로드 시 한글 깨짐 및 다운로드 현상
+
+현상: 생성된 URL로 접속했을 때 한글이 `` 형태로 깨지거나, 브라우저가 페이지를 렌더링하지 않고 .html 파일을 다운로드해버리는 문제가 발생했습니다.
+
+분석:
+- 인코딩: S3는 기본적으로 파일을 바이너리로 처리하므로 문자셋 정보가 없으면 한글이 깨짐.
+- MIME Type: ContentType 헤더가 설정되지 않으면 application/octet-stream으로 인식되어 다운로드가 실행됨.
+
+해결: S3 업로드 파라미터(params)에 ContentType: 'text/html; charset=utf-8'을 명시적으로 추가하여 브라우저가 이를 UTF-8 인코딩된 HTML 문서로 올바르게 해석하도록 수정했습니다.
+
+## 문제 2: 템플릿 동기화 문제
+
+현상: '미리보기' 기능을 위해 프론트엔드에도 템플릿 파일이 필요했고, 실제 생성을 위해 백엔드에도 동일한 파일이 필요했습니다. 코드가 수정될 때마다 양쪽을 동기화해야 하는 유지보수 문제가 발생했습니다.
+
+해결:
+- 단기: 백엔드(/utils/templates)를 Source of Truth로 삼고, 배포 스크립트를 통해 프론트엔드 정적 폴더로 복사하도록 자동화.
+- 장기 계획: 템플릿 파일들을 별도의 CDN 서버나 공통 S3 버킷에 두고, 프론트엔드와 백엔드가 실행 시점에 fetch하여 사용하는 구조로 개선할 예정입니다.
+
+---
+
+# 📝 결론 및 향후 과제
+
+이번 프로젝트를 통해 AWS S3를 단순한 파일 저장소가 아닌 Serverless 정적 호스팅 서버로 활용하는 방법을 확실히 익혔습니다. 또한, 사용자의 입력 데이터가 백엔드 가공을 거쳐 클라우드 인프라에 배포되고, 다시 DB에 메타데이터로 기록되는 웹 애플리케이션의 전체 데이터 라이프사이클을 설계하고 구현해 볼 수 있었습니다.
+
+향후 발전 방향으로는 다음 기능들을 기획하고 있습니다.
+
+- PDF 내보내기: puppeteer를 활용하여 생성된 웹 포트폴리오를 A4 규격의 PDF 이력서로 변환 및 다운로드하는 기능.
+- AI 챗봇 연동: 포트폴리오 페이지 내에 방문자의 질문(기술 스택, 경력 등)에 대신 답해주는 RAG 기반 자기소개 챗봇 위젯 추가.
