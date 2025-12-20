@@ -10,7 +10,7 @@
 > 개인 프로젝트와 기술적 경험을 아카이빙하기 위해 구축한 웹 포트폴리오입니다.
 > **React 19**와 **Tailwind CSS v4** 등 최신 기술 스택을 적용하였으며, 콘텐츠 관리를 위해 **MDX 기반의 파일 시스템 CMS**를 직접 구축했습니다.
 
-🔗 **Live Demo:** [https://your-portfolio-link.com](https://your-portfolio-link.com)
+🔗 **Live Demo:** [https://singular-clafoutis-fd1e7b.netlify.app/](https://singular-clafoutis-fd1e7b.netlify.app/)
 
 ---
 
