@@ -2,19 +2,19 @@ const cards = [
   {
     title: "모델/데이터 기반 개발",
     desc: "데이터 전처리, 평가 지표 설계, 실험 반복으로 성능을 개선합니다.",
-    img: "/src/assets/strengths/data.png",
+    img: "/public/thumbnails/data.png",
     imgAlt: "데이터 분석 일러스트",
   },
   {
     title: "웹 데모/제품화",
     desc: "사용자가 이해하기 쉬운 UI로 결과를 시연하고 문서화합니다.",
-    img: "/src/assets/strengths/web.png",
+    img: "/public/thumbnails/web.png",
     imgAlt: "웹 데모 일러스트",
   },
   {
     title: "커뮤니케이션 및 협업",
     desc: "요구사항을 정리하고 이슈 단위로 협업하며, 결과를 공유합니다.",
-    img: "/src/assets/strengths/team.png",
+    img: "/public/thumbnails/team.png",
     imgAlt: "협업 일러스트",
   },
 ];
