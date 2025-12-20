@@ -140,3 +140,17 @@ body::before{
   /* 코드 내부 텍스트도 줄바꿈 허용 */
   @apply !whitespace-pre-wrap !break-words;
 }
+
+/* ====== responsive tweaks ====== */
+@media (max-width: 960px) {
+  .pf-container { padding: 0 18px; }
+  .pf-section { padding: 96px 0; }
+  .pf-title { font-size: 36px; }
+}
+
+@media (max-width: 640px) {
+  .pf-container { padding: 0 16px; }
+  .pf-section { padding: 78px 0; }
+  .pf-title { font-size: 30px; line-height: 1.18; }
+  .pf-kicker { font-size: 14px; }
+}

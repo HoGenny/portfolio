@@ -55,7 +55,7 @@ export default function ProjectsGridSection() {
         const ar = ra === -1 ? Number.MAX_SAFE_INTEGER : ra;
         const br = rb === -1 ? Number.MAX_SAFE_INTEGER : rb;
         if (ar !== br) return ar - br;
-        return a.idx - b.idx; // 같은 카테고리면 원래 순서
+        return a.idx - b.idx;
       })
       .map(({ p }) => p);
   }, [allProjects]);
@@ -67,6 +67,10 @@ export default function ProjectsGridSection() {
 
   return (
     <div>
+      {/* ✅ 섹션 헤더: map 밖으로 빼야 "프로젝트 상세"가 정상 표시됨 */}
+      <div className="pf-kicker">프로젝트 상세</div>
+      <h2 className="pf-title">주요 프로젝트의 세부사항을 확인해보세요</h2>
+
       {/* ✅ 필터 */}
       <div className="mt-8 flex flex-wrap gap-2">
         <button
@@ -136,7 +140,6 @@ export default function ProjectsGridSection() {
                   {stackItems.map(({ name, url }) => (
                     <Tooltip.Root key={name}>
                       <Tooltip.Trigger asChild>
-                        {/* 바깥이 button이라 내부는 span (button 중첩 방지) */}
                         <span
                           className={[
                             "h-10 w-10 rounded-xl",

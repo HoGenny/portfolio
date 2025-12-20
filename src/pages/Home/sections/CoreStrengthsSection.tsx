@@ -25,12 +25,12 @@ export default function CoreStrengthsSection() {
       <div className="pf-kicker">핵심 역량</div>
       <h2 className="pf-title">유연하게 소통하고 견고하게 개발합니다.</h2>
 
-      <div className="mt-16 grid gap-8 md:grid-cols-3">
+      <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map((c) => (
-          <div key={c.title}>
-            <div className="pf-card overflow-hidden">
+          <div key={c.title} className="flex flex-col">
+            <div className="pf-card overflow-hidden flex-1">
               {/* 이미지 영역 */}
-              <div className="h-56 bg-white/10">
+              <div className="h-44 sm:h-52 bg-white/10">
                 {c.img && (
                   <img
                     src={c.img}
@@ -41,10 +41,11 @@ export default function CoreStrengthsSection() {
                   />
                 )}
               </div>
+              <div className="p-6 sm:p-7">
+                <div className="text-xl sm:text-2xl font-extrabold leading-snug">{c.title}</div>
+                <p className="mt-3 text-white/65 leading-7 text-base sm:text-[17px]">{c.desc}</p>
+              </div>
             </div>
-
-            <div className="mt-6 text-2xl font-extrabold">{c.title}</div>
-            <p className="mt-3 text-white/60 leading-7">{c.desc}</p>
           </div>
         ))}
       </div>

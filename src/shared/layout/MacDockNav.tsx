@@ -78,14 +78,14 @@ export default function MacDockNav() {
   };
 
   return (
-    <div className="pf-glass rounded-full px-5 py-3 flex items-center gap-5 backdrop-blur-xl">
-      <div className="flex items-center gap-2 pr-2">
+    <div className="pf-glass rounded-[28px] px-4 sm:px-5 py-3 flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-5 backdrop-blur-xl max-w-full justify-center">
+      <div className="flex items-center gap-2 pr-2 shrink-0">
         <span className="h-4 w-4 rounded-full bg-blue-500/90" />
         <span className="h-4 w-4 rounded-full bg-emerald-400/90" />
         <span className="h-4 w-4 rounded-full bg-yellow-300/95" />
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 flex-wrap justify-center">
         {TABS.map((t) => {
           const on = active === t.id;
           return (
@@ -94,7 +94,7 @@ export default function MacDockNav() {
               onClick={() => go(t.id)}
               className={[
                 "pf-focus-ring",
-                "min-w-[96px] px-4 py-2 rounded-full text-[16px] font-extrabold transition",
+                "min-w-[84px] sm:min-w-[96px] px-3 sm:px-4 py-2 rounded-full text-[15px] sm:text-[16px] font-extrabold transition",
                 on ? "bg-black/30 text-white" : "text-white/65 hover:text-white",
               ].join(" ")}
             >
