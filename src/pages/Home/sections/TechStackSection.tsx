@@ -109,8 +109,8 @@ export default function TechStackSection() {
 
       {/* 아이콘 그리드: 전체 표시 + 탭 선택 시 강조/비강조 */}
       <div className="mt-14 flex justify-center">
-        <div className="pf-card px-10 py-10 w-[min(860px,92vw)]">
-          <div className="grid grid-cols-5 sm:grid-cols-6 gap-6 place-items-center">
+        <div className="pf-card px-8 sm:px-10 py-8 sm:py-10 w-[min(860px,92vw)]">
+          <div className="grid grid-cols-4 sm:grid-cols-6 gap-5 sm:gap-6 place-items-center">
             {items.map((t) => {
               const on = isHighlighted(t);
               const url = iconUrl(t.key);
@@ -119,7 +119,7 @@ export default function TechStackSection() {
             <div key={t.key} className="relative group">
                 <div
                 className={[
-                    "h-[74px] w-[74px] rounded-2xl",
+                    "h-[64px] w-[64px] sm:h-[74px] sm:w-[74px] rounded-2xl",
                     "grid place-items-center select-none",
                     "border transition-all duration-200",
                     on
@@ -131,7 +131,7 @@ export default function TechStackSection() {
                     <img
                     src={url}
                     alt={t.label}
-                    className={["h-10 w-10", on ? "opacity-100" : "opacity-70"].join(" ")}
+                    className={["h-8 w-8 sm:h-10 sm:w-10", on ? "opacity-100" : "opacity-70"].join(" ")}
                     draggable={false}
                     />
                 ) : (
