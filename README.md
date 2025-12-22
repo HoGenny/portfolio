@@ -1,4 +1,4 @@
-# 🎨 HoGeeny's Portfolio
+# 🎨 HoGenny's Portfolio
 
 ![React](https://img.shields.io/badge/React-19.0.0-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-7.0.0-646CFF?style=flat-square&logo=vite&logoColor=white)
@@ -103,8 +103,8 @@ npm run dev
 새로운 기술적 도전과 협업 기회는 언제나 환영합니다.
 
 - Email: tyui3024@icloud.com
-- GitHub: github.com/HoGeeny
+- GitHub: github.com/HoGenny
 
 ---
 
-Copyright © 2025 HoGeeny. All rights reserved.
+Copyright © 2025 HoGenny. All rights reserved.
