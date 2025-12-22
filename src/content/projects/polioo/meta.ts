@@ -17,7 +17,7 @@ const meta: ProjectMeta = {
   ],
   links: {
     demo: "https://meek-medovik-7b99eb.netlify.app/",
-    github: "",
+    github: "https://github.com/HoGenny/polioo",
   },
 };
 

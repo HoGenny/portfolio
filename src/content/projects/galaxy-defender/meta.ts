@@ -16,7 +16,7 @@ const meta: ProjectMeta = {
     "scores.txt Top5 리더보드 저장/정렬",
     "리소스 실패 시 Safe Mode로 안정성 확보",
   ],
-  links: { demo: "", github: "" },
+  links: { demo: "", github: "https://github.com/HoGenny/javafinal-galaxy-defender" },
 };
 
 export default meta;

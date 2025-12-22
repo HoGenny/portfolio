@@ -15,7 +15,7 @@ const meta: ProjectMeta = {
     "DynamoDB UpdateCommand로 likes 원자적 증가 처리",
     "IAM 권한/ CORS 이슈 해결",
   ],
-  links: { demo: "", github: "" },
+  links: { demo: "", github: "https://github.com/HoGenny/university-cloudnative-final-project" },
 };
 
 export default meta;
