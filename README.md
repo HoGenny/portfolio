@@ -84,7 +84,7 @@ src/
 
 ```bash
 # 1. 저장소 클론
-git clone [https://github.com/HoGeeny/portfolio.git](https://github.com/HoGeeny/portfolio.git)
+git clone https://github.com/HoGenny/portfolio.git
 
 # 2. 프로젝트 폴더로 이동
 cd portfolio
