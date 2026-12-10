@@ -4,22 +4,21 @@ const meta: ProjectMeta = {
   slug: "galaxy-defender",
   title: "Galaxy Defender: Infinite Stages",
   summary:
-    "Java Swing 기반 무한 스테이지 슈팅 게임. 60FPS 게임 루프, 다단계 보스 패턴, 리더보드 기능까지 구현했습니다.",
+    "Java Swing으로 만든 무한 스테이지 종스크롤 슈팅 게임입니다. 약 60FPS 게임 루프, 세 단계로 바뀌는 보스 패턴, Top 5 리더보드를 구현했습니다.",
   categoryKey: "java",
-  tags: ["java", "eclipse"],
+  tags: ["java"],
   teamSize: 1,
   period: "2025.12",
   order: 5,
-  role: "개인 프로젝트",
+  role: "개인 프로젝트 · Java 수업",
   thumbnail: "/projects/galaxy-defender.webp",
   highlights: [
-    "Player/Enemy/Boss 등 클래스로 책임 분리(OOP)",
-    "Thread 기반 60FPS 게임 루프 구현",
-    "atan2 조준 사격, sin 물결 이동 등 수학 로직 적용",
-    "scores.txt Top5 리더보드 저장/정렬",
-    "리소스 실패 시 Safe Mode로 안정성 확보",
+    "게임 규칙(GameWorld)과 화면(GamePanel)을 나눈 객체 구조",
+    "스테이지에 따라 적 간격, 보스 체력, 목표 점수가 식으로 늘어나는 무한 스테이지",
+    "부채꼴 → 조준(atan2) → 원형 탄막으로 바뀌는 보스 패턴",
+    "scores.txt Top 5 리더보드, 리소스가 없어도 멈추지 않는 처리",
   ],
-  links: { demo: "", github: "https://github.com/HoGenny/javafinal-galaxy-defender" },
+  links: { demo: "", github: "https://github.com/HoGenny/galaxy-defender" },
 };
 
 export default meta;

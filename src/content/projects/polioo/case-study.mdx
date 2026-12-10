@@ -1,141 +1,88 @@
 ---
-title: "나만의 포트폴리오를 1분 만에: Polioo 플랫폼 개발기"
-date: "2025-05-30"
+title: "Polioo: 템플릿 기반 포트폴리오 생성 플랫폼"
+date: "2026-12-01"
 author: "신호진"
-category: "Web Development"
-tags: ["Node.js", "AWS S3", "MongoDB", "Express", "Automation"]
+category: "Full-Stack"
+tags: ["Next.js", "TypeScript", "MongoDB", "AWS S3", "Express"]
 ---
 
 # 프로젝트 개요
 
-개발자와 디자이너에게 포트폴리오는 필수적인 요소지만, 매번 웹사이트를 처음부터 구축하는 것은 큰 부담입니다. **Polioo**는 "복잡한 코딩 없이 데이터 입력만으로 나만의 웹사이트를 만들 수 없을까?"라는 질문에서 시작된 프로젝트입니다.
+**Polioo**는 칸을 채우기만 하면 포트폴리오 페이지가 완성되고, 발행하면 주소 하나로 공유할 수 있는 서비스입니다.
 
-## 🎯 목표
-사용자가 폼(Form)에 데이터를 입력하면 미리 준비된 템플릿과 결합하여 **HTML을 자동 생성**하고, 이를 AWS S3에 업로드하여 **즉시 접속 가능한 URL을 제공**하는 원스톱 플랫폼을 구축하는 것이 목표입니다.
+- **v1 (2025.03 ~ 2025.06):** 4명이 함께 만든 팀 프로젝트로, 저는 **백엔드**를 맡았습니다. 정적 HTML + Express + MongoDB + S3 구조였습니다.
+- **v2 (2026.12):** v1의 구조적인 아쉬움을 풀기 위해 **혼자 Next.js로 다시 만들었습니다.** v1 코드는 저장소의 `v1.0.0` 태그에 그대로 남겨 두었습니다.
 
-
-
----
-
-# 🛠 Tech Stack & Environment
-
-* **Frontend**: HTML5, CSS3 (Bootstrap), Vanilla JS
-* **Backend**: Node.js, Express.js
-* **Database**: MongoDB (User Data & Thumbnails)
-* **Infrastructure**: AWS S3 (Static Hosting), Render (Backend), Netlify (Frontend)
-* **Key Libraries**: `aws-sdk`, `cheerio`, `mongoose`
+| | v1 (2025, 팀) | v2 (2026, 개인) |
+| :--- | :--- | :--- |
+| 구조 | 정적 HTML + Express 서버 | Next.js 하나 |
+| 결과물 | 템플릿으로 HTML을 만들어 S3에 업로드 | 데이터만 저장하고 요청 때 템플릿으로 렌더링 |
+| 수정 | HTML을 다시 생성해 교체 | 저장하면 공개 페이지에 바로 반영 |
+| 미리보기 | 템플릿 선택 후 별도 페이지 | 입력과 동시에 옆에서 갱신 |
+| 비밀번호 | 평문 비교 | bcrypt 해시 |
+| 테스트 | 없음 | 서비스 로직 단위 테스트 + CI |
 
 ---
 
-# 💡 핵심 구현 내용
+# 기술 스택
 
-## 1. 자체 템플릿 엔진 로직 (Custom Template Engine)
-EJS나 Pug 같은 무거운 템플릿 엔진 라이브러리를 사용하는 대신, 성능 최적화와 커스터마이징 용이성을 위해 **String Replacement** 기반의 경량화된 로직을 직접 구현했습니다.
-
-백엔드에서 HTML 템플릿 파일을 읽어온 뒤, 사용자가 입력한 데이터로 플레이스홀더(`{{key}}`)를 치환하는 방식입니다.
-
-```javascript:utils/generateHTML.js
-const fs = require('fs');
-const path = require('path');
-
-const generatePortfolio = (templateName, userData) => {
-    // 1. 템플릿 파일 로드
-    const templatePath = path.join(__dirname, `../templates/${templateName}.html`);
-    let htmlContent = fs.readFileSync(templatePath, 'utf8');
-
-    // 2. 데이터 치환 (Placeholder Replacement)
-    // 정규표현식을 사용하여 모든 {{key}} 패턴을 찾아 사용자 데이터로 변경
-    htmlContent = htmlContent.replace(/{{name}}/g, userData.name);
-    htmlContent = htmlContent.replace(/{{role}}/g, userData.role);
-    htmlContent = htmlContent.replace(/{{about}}/g, userData.about);
-    
-    // 배열 데이터(스킬 등)는 HTML 리스트로 변환하여 주입
-    const skillsHtml = userData.skills.map(skill => `<li>${skill}</li>`).join('');
-    htmlContent = htmlContent.replace(/{{skills}}/g, skillsHtml);
-
-    return htmlContent;
-};
-```
-
-## 2. AWS S3 기반 정적 웹 호스팅 자동화
-생성된 HTML 문자열을 파일로 저장하지 않고, AWS SDK를 이용해 S3 버킷에 직접 스트림으로 업로드합니다. 이때 가장 중요한 것은 파일이 '다운로드'되지 않고 '웹페이지'로 보이도록 설정하는 것입니다.
-
-```javascript
-const AWS = require('aws-sdk');
-const s3 = new AWS.S3();
-
-const uploadToS3 = async (fileName, htmlContent) => {
-    const params = {
-        Bucket: process.env.AWS_BUCKET_NAME,
-        Key: `portfolios/${fileName}`, // 저장 경로 (예: user123/index.html)
-        Body: htmlContent,
-        ACL: 'public-read', // 외부 접근 허용
-        
-        // 핵심: 브라우저가 HTML로 해석하도록 MIME Type 명시
-        ContentType: 'text/html; charset=utf-8' 
-    };
-
-    try {
-        const data = await s3.upload(params).promise();
-        return data.Location; // 생성된 퍼블릭 URL 반환
-    } catch (error) {
-        console.error("S3 Upload Error:", error);
-        throw error;
-    }
-};
-```
-
-## 3. 동적 썸네일 추출 (Cheerio)
-
-사용자가 생성한 포트폴리오를 대시보드에서 쉽게 식별할 수 있도록, 생성된 HTML에서 대표 이미지를 추출하여 MongoDB에 저장합니다. cheerio를 사용하여 DOM을 파싱했습니다.
-
-```javascript
-const cheerio = require('cheerio');
-
-const extractThumbnail = (htmlContent) => {
-    const $ = cheerio.load(htmlContent);
-    
-    // 1. Open Graph 이미지 우선 탐색
-    let imageUrl = $('meta[property="og:image"]').attr('content');
-    
-    // 2. 없으면 첫 번째 img 태그 탐색
-    if (!imageUrl) {
-        imageUrl = $('img').first().attr('src');
-    }
-    
-    return imageUrl || '/assets/default-thumbnail.png'; // 기본 이미지 처리
-};
-```
+- **v2:** Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, MongoDB Atlas + Mongoose, zod, jose(JWT), bcrypt, Vitest, GitHub Actions, Vercel
+- **v1:** Node.js, Express, MongoDB, AWS S3 정적 호스팅, cheerio, HTML/CSS/JS
 
 ---
 
-# ⚠️ 트러블슈팅 (Troubleshooting)
+# v1: 백엔드에서 한 일
 
-## 문제 1: S3 업로드 시 한글 깨짐 및 다운로드 현상
+## 1. 입력 데이터로 HTML 만들기
 
-현상: 생성된 URL로 접속했을 때 한글이 `` 형태로 깨지거나, 브라우저가 페이지를 렌더링하지 않고 .html 파일을 다운로드해버리는 문제가 발생했습니다.
+사용자가 입력한 내용을 템플릿 HTML의 자리 표시자(`{{name}}` 등)에 넣어 완성된 페이지를 만드는 로직을 백엔드에 구현했습니다. 기술·프로젝트처럼 여러 개인 항목은 목록 HTML로 바꿔 넣었습니다.
 
-분석:
-- 인코딩: S3는 기본적으로 파일을 바이너리로 처리하므로 문자셋 정보가 없으면 한글이 깨짐.
-- MIME Type: ContentType 헤더가 설정되지 않으면 application/octet-stream으로 인식되어 다운로드가 실행됨.
+## 2. S3에 올려 바로 접속되는 주소 만들기
 
-해결: S3 업로드 파라미터(params)에 ContentType: 'text/html; charset=utf-8'을 명시적으로 추가하여 브라우저가 이를 UTF-8 인코딩된 HTML 문서로 올바르게 해석하도록 수정했습니다.
+완성된 HTML을 파일로 저장하지 않고 S3에 바로 올려 공개 URL을 돌려줬습니다. 처음에는 주소로 들어가면 **페이지가 열리지 않고 파일이 다운로드되거나 한글이 깨졌습니다.** S3가 형식 정보 없이 올라온 파일을 바이너리로 다루기 때문이었고, 업로드할 때 `ContentType: text/html; charset=utf-8`을 지정해 해결했습니다.
 
-## 문제 2: 템플릿 동기화 문제
+## 3. 대시보드 썸네일 자동 추출
 
-현상: '미리보기' 기능을 위해 프론트엔드에도 템플릿 파일이 필요했고, 실제 생성을 위해 백엔드에도 동일한 파일이 필요했습니다. 코드가 수정될 때마다 양쪽을 동기화해야 하는 유지보수 문제가 발생했습니다.
+만들어진 포트폴리오를 목록에서 알아보기 쉽게, cheerio로 HTML을 읽어 `og:image`나 첫 이미지를 찾아 MongoDB에 썸네일로 저장했습니다.
 
-해결:
-- 단기: 백엔드(/utils/templates)를 Source of Truth로 삼고, 배포 스크립트를 통해 프론트엔드 정적 폴더로 복사하도록 자동화.
-- 장기 계획: 템플릿 파일들을 별도의 CDN 서버나 공통 S3 버킷에 두고, 프론트엔드와 백엔드가 실행 시점에 fetch하여 사용하는 구조로 개선할 예정입니다.
+## v1에서 남은 아쉬움
+
+- 입력 폼과 결과물이 따로 놀아, 결과를 보려면 생성까지 마쳐야 했습니다.
+- 내용을 한 글자만 고쳐도 HTML 전체를 다시 만들어 S3에 올려야 했습니다.
+- 미리보기용 템플릿(프론트엔드)과 생성용 템플릿(백엔드)이 따로 있어 둘을 계속 맞춰야 했습니다.
 
 ---
 
-# 📝 결론 및 향후 과제
+# v2: 다시 만들며 해결한 것
 
-이번 프로젝트를 통해 AWS S3를 단순한 파일 저장소가 아닌 Serverless 정적 호스팅 서버로 활용하는 방법을 확실히 익혔습니다. 또한, 사용자의 입력 데이터가 백엔드 가공을 거쳐 클라우드 인프라에 배포되고, 다시 DB에 메타데이터로 기록되는 웹 애플리케이션의 전체 데이터 라이프사이클을 설계하고 구현해 볼 수 있었습니다.
+## 1. HTML 파일 대신 데이터를 저장
 
-향후 발전 방향으로는 다음 기능들을 기획하고 있습니다.
+포트폴리오를 **HTML 파일이 아니라 데이터(JSON)로 저장**하고, 공개 페이지를 요청할 때 템플릿 컴포넌트로 그리도록 바꿨습니다. 저장하면 공개 페이지에 바로 반영되고, S3 업로드와 인코딩 문제도 함께 사라졌습니다.
 
-- PDF 내보내기: puppeteer를 활용하여 생성된 웹 포트폴리오를 A4 규격의 PDF 이력서로 변환 및 다운로드하는 기능.
-- AI 챗봇 연동: 포트폴리오 페이지 내에 방문자의 질문(기술 스택, 경력 등)에 대신 답해주는 RAG 기반 자기소개 챗봇 위젯 추가.
+## 2. 편집 미리보기와 공개 페이지를 같은 컴포넌트로
+
+v1의 "템플릿 두 벌" 문제를 없애기 위해, 편집기 옆 미리보기와 실제 공개 페이지가 **같은 템플릿 컴포넌트**를 쓰게 했습니다. 템플릿은 화면 폭이 아니라 **컨테이너 쿼리**로 반응하게 만들어, 좁은 미리보기 칸 안에서도 실제 모바일 화면과 똑같이 보입니다.
+
+- 템플릿 3종(미니멀, 볼드, 에디토리얼)과 강조색 6가지
+- 데스크톱·모바일 미리보기 전환, 작은 화면에서는 편집/미리보기 탭
+- 공개 페이지에 인쇄용 스타일을 넣어 PDF로도 저장 가능
+
+## 3. 로그인 없이 시작
+
+처음 온 사람이 가입부터 하지 않도록, 로그인 전에도 바로 작성할 수 있게 했습니다. 내용은 브라우저에 자동 저장되고, 저장하려고 가입하면 작성하던 내용이 그대로 이어집니다.
+
+## 4. 같은 검증 규칙을 클라이언트와 서버에서
+
+포트폴리오 형식을 **zod 스키마 하나**로 정의해 편집기 입력 검사와 API 요청 검사에 똑같이 썼습니다. 포트폴리오 API는 로그인한 본인의 데이터만 다루고, 다른 사람의 ID로 요청하면 존재 여부도 드러나지 않게 404를 돌려줍니다.
+
+## 5. 테스트할 수 있는 구조
+
+회원가입·로그인·CRUD 로직을 Next.js와 분리해 `service.ts`에 두고, 저장소를 인터페이스로 만들어 **메모리 저장소와 실제 MongoDB(mongodb-memory-server)에서 같은 시나리오**로 테스트했습니다. GitHub Actions가 PR마다 린트, 타입 검사, 테스트, 빌드를 돌립니다.
+
+---
+
+# 배운 점
+
+- **v1의 문제는 대부분 구조에서 나왔습니다.** 결과물을 파일로 저장하는 결정 하나가 수정, 미리보기, 인코딩 문제를 모두 만들었고, 데이터로 저장하도록 바꾸자 한 번에 풀렸습니다.
+- **같은 일을 하는 코드는 하나로:** 템플릿과 검증 규칙을 한 벌만 두자 어긋날 일이 없어졌습니다.
+

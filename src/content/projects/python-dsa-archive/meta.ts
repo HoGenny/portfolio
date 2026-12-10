@@ -4,20 +4,20 @@ const meta: ProjectMeta = {
   slug: "python-dsa-archive",
   title: "Python 자료구조 및 알고리즘 구현 아카이브",
   summary:
-    "수업 이론을 기반으로 정렬/탐색/그래프/백트래킹 등을 Python으로 직접 구현하고, 주차별로 문서화한 학습 아카이브입니다.",
+    "자료구조 수업에서 배운 탐색, 재귀, 그래프, 정렬, 문자열, 힙을 주차별 파이썬 코드 100개로 직접 구현하고 정리한 저장소입니다.",
   categoryKey: "cs",
-  tags: ["python", "git", "github", "markdown"],
+  tags: ["python"],
   teamSize: 1,
   period: "2025.03 ~ 2025.06",
   order: 6,
-  role: "학습 아카이브",
+  role: "개인 학습 · 자료구조 수업",
   highlights: [
-    "정렬(선택/삽입/버블/퀵/머지/쉘/카운팅) 직접 구현",
-    "탐색(선형/이분), 자료구조(스택/큐/덱/해싱) 구현",
-    "DFS/BFS, N-Queen 백트래킹 및 가지치기 적용",
-    "재귀 제한/큐 성능 문제 해결(setrecursionlimit, deque)",
+    "정렬 7종, 탐색, 스택·큐·덱·힙·연결 리스트 직접 구현",
+    "DFS·BFS, 백트래킹, BFS 최단 경로와 경로 복원",
+    "KMP, 라빈-카프 문자열 검색",
+    "같은 문제를 여러 자료구조로 다시 풀어 비교",
   ],
-  links: { demo: "", github: "https://github.com/HoGenny/university-data-structures" },
+  links: { demo: "", github: "https://github.com/HoGenny/data-structures-python" },
 };
 
 export default meta;

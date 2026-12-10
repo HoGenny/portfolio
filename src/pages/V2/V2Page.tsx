@@ -80,7 +80,7 @@ function Research() {
 
       <div className="v2-band v2-cell">
         <Reveal>
-          <PhosphenePanel text={profile.nameKo} />
+          <PhosphenePanel />
         </Reveal>
       </div>
 

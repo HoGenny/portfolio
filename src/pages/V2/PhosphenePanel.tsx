@@ -3,13 +3,15 @@ import { useReducedMotion } from "motion/react";
 
 /**
  * 포스핀 시뮬레이션 패널.
- * 전극을 실제 배열처럼 벌집 격자로 놓고, 글자 밝기를 점의 '크기'로 표현한다(하프톤).
- * 패널 안의 점 개수는 슬라이더 값과 정확히 같다.
+ * 왼쪽에는 보행 장면(보도, 횡단보도, 사람, 기둥)을 선으로, 오른쪽에는 같은 장면을
+ * 전극 n개의 점으로 본 모습을 하프톤으로 그린다.
+ * 사람과 기둥 같은 핵심 객체는 강조색, 길의 경계 같은 구조 정보는 잉크색 점으로 구분한다.
+ * 점의 밝기는 넓이로, 그것도 몇 단계로만 표현한다. 패널 안의 점 개수는 슬라이더 값과 같다.
  */
 
-const FONT = '"Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif';
 const MIN = 60;
 const MAX = 2000;
+const LEVELS = 6;
 const PRESETS = [
   { n: 60, label: "60", note: "Argus II" },
   { n: 600, label: "600" },
@@ -18,228 +20,308 @@ const PRESETS = [
 
 const toN = (t: number) => Math.round(MIN * Math.pow(MAX / MIN, t));
 const toT = (n: number) => Math.log(n / MIN) / Math.log(MAX / MIN);
+const quantize = (v: number) => Math.round(v * (LEVELS - 1)) / (LEVELS - 1);
 
 function captionFor(n: number) {
-  if (n <= 100) return "실제 인공망막 Argus II의 전극은 60개입니다. 이만큼의 점으로 무엇을 보여줘야 할까요? 제가 연구하는 질문입니다.";
-  if (n <= 900) return "점이 줄어들수록 획이 뭉개지기 시작합니다.";
-  return `점 ${n.toLocaleString()}개로 그린 제 이름입니다.`;
+  if (n <= 100)
+    return "실제 인공망막 Argus II의 전극은 60개입니다. 이만큼의 점으로는 무엇을 남길지 골라야 합니다. 제가 연구하는 질문입니다.";
+  if (n <= 900) return "점이 줄어들수록 길의 경계 같은 구조 정보부터 흐려집니다.";
+  return "전극이 충분하면 사람과 길의 경계가 모두 보입니다.";
 }
 
-type Dot = { x: number; y: number; v: number; d: number; phase: number };
-type Field = { dots: Dot[]; s: number };
+/* ---------- 장면: 0~1 좌표로 정의해 어떤 크기에도 같은 모양 ---------- */
 
-function buildField(w: number, h: number, n: number, text: string): Field {
-  // 1) 글자 마스크
-  const mask = document.createElement("canvas");
-  mask.width = Math.ceil(w);
-  mask.height = Math.ceil(h);
-  const m = mask.getContext("2d", { willReadFrequently: true })!;
-  m.fillStyle = "#fff";
-  m.textAlign = "center";
-  m.textBaseline = "middle";
-  m.font = `800 100px ${FONT}`;
-  const ratio = m.measureText(text).width / 100;
-  const size = Math.min(h * 0.66, (w * 0.8) / ratio);
-  m.font = `800 ${size}px ${FONT}`;
-  m.fillText(text, w / 2, h / 2 + size * 0.04);
-  const img = m.getImageData(0, 0, mask.width, mask.height).data;
-  const alphaAt = (x: number, y: number) => {
+type Layer = "structure" | "object";
+type Pt = readonly [number, number];
+
+/** 소실점을 향하는 보도와 횡단보도, 오른쪽 건물 벽 */
+function structurePath(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  const P = (x: number, y: number): Pt => [x * w, y * h];
+  const line = (a: Pt, b: Pt) => {
+    ctx.moveTo(a[0], a[1]);
+    ctx.lineTo(b[0], b[1]);
+  };
+  ctx.beginPath();
+  // 보도 양쪽 경계
+  line(P(0.04, 1), P(0.44, 0.36));
+  line(P(0.96, 1), P(0.56, 0.36));
+  // 지평선
+  line(P(0, 0.36), P(1, 0.36));
+  // 오른쪽 건물 벽
+  line(P(0.78, 0.04), P(0.78, 0.62));
+  line(P(0.78, 0.04), P(1, 0.04));
+  line(P(0.86, 0.14), P(0.86, 0.5));
+  // 횡단보도 줄무늬 (가까울수록 넓게)
+  for (const [y, t] of [
+    [0.9, 0.035],
+    [0.78, 0.028],
+    [0.68, 0.022],
+  ] as const) {
+    const half = 0.42 * ((y - 0.36) / 0.64) + 0.06;
+    for (let i = -2; i <= 2; i++) {
+      const cx = 0.5 + (i * half) / 2.6;
+      ctx.rect((cx - half / 8) * w, y * h, (half / 4) * w, t * h);
+    }
+  }
+}
+
+/** 걸어오는 사람과 길가의 기둥 */
+function objectPath(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  ctx.beginPath();
+  // 사람: 머리 + 몸통 + 두 다리
+  ctx.moveTo(0.655 * w, 0.44 * h);
+  ctx.arc(0.62 * w, 0.44 * h, 0.035 * h, 0, Math.PI * 2);
+  ctx.roundRect(0.595 * w, 0.49 * h, 0.05 * w, 0.17 * h, 0.02 * w);
+  ctx.roundRect(0.598 * w, 0.64 * h, 0.018 * w, 0.14 * h, 0.008 * w);
+  ctx.roundRect(0.624 * w, 0.64 * h, 0.018 * w, 0.14 * h, 0.008 * w);
+  // 기둥
+  ctx.roundRect(0.27 * w, 0.5 * h, 0.022 * w, 0.4 * h, 0.01 * w);
+  ctx.moveTo(0.311 * w, 0.5 * h);
+  ctx.ellipse(0.281 * w, 0.5 * h, 0.03 * w, 0.012 * h, 0, 0, Math.PI * 2);
+}
+
+type Colors = { ink: string; accent: string; line: string };
+
+function drawScene(ctx: CanvasRenderingContext2D, w: number, h: number, layer: Layer | "line", colors?: Colors) {
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  if (layer === "line" && colors) {
+    ctx.clearRect(0, 0, w, h);
+    structurePath(ctx, w, h);
+    ctx.strokeStyle = colors.ink;
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+    ctx.fillStyle = colors.ink;
+    ctx.fill(); // 선은 넓이가 없어 횡단보도 줄무늬만 채워진다
+    objectPath(ctx, w, h);
+    ctx.fillStyle = colors.accent;
+    ctx.globalAlpha = 0.14;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = colors.accent;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    return;
+  }
+  ctx.fillStyle = "#fff";
+  ctx.strokeStyle = "#fff";
+  if (layer === "structure") {
+    structurePath(ctx, w, h);
+    ctx.lineWidth = Math.max(3, h * 0.022);
+    ctx.stroke();
+    ctx.fill();
+  } else {
+    objectPath(ctx, w, h);
+    ctx.fill();
+  }
+}
+
+/* ---------- 전극 배열 ---------- */
+
+type Dot = { x: number; y: number; v: number; obj: boolean; d: number };
+type Field = { dots: Dot[]; s: number; w: number; h: number };
+
+function sampler(w: number, h: number, layer: Layer) {
+  const c = document.createElement("canvas");
+  c.width = Math.ceil(w);
+  c.height = Math.ceil(h);
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  drawScene(g, w, h, layer);
+  const img = g.getImageData(0, 0, c.width, c.height).data;
+  const at = (x: number, y: number) => {
     const ix = Math.round(x);
     const iy = Math.round(y);
-    if (ix < 0 || iy < 0 || ix >= mask.width || iy >= mask.height) return 0;
-    return img[(iy * mask.width + ix) * 4 + 3] / 255;
+    if (ix < 0 || iy < 0 || ix >= c.width || iy >= c.height) return 0;
+    return img[(iy * c.width + ix) * 4 + 3] / 255;
   };
+  // 전극 하나가 덮는 넓이의 평균을 본다
+  return (x: number, y: number, o: number) =>
+    (at(x, y) * 2 + at(x - o, y - o) + at(x + o, y - o) + at(x - o, y + o) + at(x + o, y + o)) / 6;
+}
 
-  // 2) 벌집 격자: 칸 수를 n에 맞추고, 남는 칸은 중심에서 먼 모서리부터 뺀다
+function buildField(w: number, h: number, n: number): Field {
+  const structure = sampler(w, h, "structure");
+  const object = sampler(w, h, "object");
+
+  // 벌집 격자: 칸 수를 n에 맞추고, 남는 칸은 중심에서 먼 모서리부터 뺀다
   const ROW = 0.866;
-  const cols = Math.max(2, Math.round(Math.sqrt((n * w) / (h * ROW))));
+  // 점 하나가 차지하는 넓이는 s² × ROW 이므로 열 수는 √(n·ROW·w/h)
+  const cols = Math.max(2, Math.round(Math.sqrt((n * ROW * w) / h)));
   const rows = Math.ceil(n / cols);
   const s = Math.min(w / (cols + 0.5), h / (rows * ROW + 0.134));
   const x0 = (w - (cols - 0.5) * s) / 2;
   const y0 = (h - (rows - 1) * s * ROW) / 2;
   const reach = Math.hypot(w / 2, h / 2);
-  const o = s * 0.27;
+  const o = s * 0.3;
 
   const dots: Dot[] = [];
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const x = x0 + c * s + (r % 2 ? s / 2 : 0);
       const y = y0 + r * s * ROW;
-      const v = (alphaAt(x, y) * 2 + alphaAt(x - o, y - o) + alphaAt(x + o, y - o) + alphaAt(x - o, y + o) + alphaAt(x + o, y + o)) / 6;
-      dots.push({ x, y, v, d: Math.hypot(x - w / 2, y - h / 2) / reach, phase: Math.random() * Math.PI * 2 });
+      const ob = object(x, y, o);
+      const st = structure(x, y, o) * 0.8;
+      dots.push({ x, y, v: Math.max(ob, st), obj: ob >= st && ob > 0.05, d: Math.hypot(x - w / 2, y - h / 2) / reach });
     }
   }
   dots.sort((a, b) => a.d - b.d);
   dots.length = Math.min(dots.length, n);
-  return { dots, s };
+  return { dots, s, w, h };
 }
 
-function draw(
-  ctx: CanvasRenderingContext2D,
-  field: Field,
-  w: number,
-  h: number,
-  appear: number, // 0→1 등장 진행도 (중심에서 바깥으로 퍼짐)
-  time: number, // 초. 미세한 깜빡임용
-  gaze: { x: number; y: number } | null,
-) {
-  ctx.clearRect(0, 0, w, h);
+function drawField(ctx: CanvasRenderingContext2D, field: Field, alpha: number, appear: number, c: Colors) {
   const { dots, s } = field;
-  const gazeR = Math.max(110, s * 5);
+  const off = Math.max(0.6, s * 0.05);
   const TAU = Math.PI * 2;
-
-  // 빛 번짐(뒤) → 점(앞) 순서로 두 번 그린다
-  for (let pass = 0; pass < 2; pass++) {
-    for (const p of dots) {
-      const local = Math.min(1, Math.max(0, (appear * 1.7 - p.d) / 0.7));
-      if (local <= 0) continue;
-      const e = 1 - Math.pow(1 - local, 3);
-
-      let g = 0;
-      if (gaze) {
-        const dist = Math.hypot(p.x - gaze.x, p.y - gaze.y);
-        if (dist < gazeR) g = Math.pow(1 - dist / gazeR, 2);
-      }
-      const v = Math.min(1, p.v * (0.94 + 0.06 * Math.sin(time * 1.6 + p.phase)) + g * 0.35);
-
-      if (pass === 0) {
-        if (v < 0.25) continue;
-        ctx.globalAlpha = 0.16 * v * e;
-        ctx.fillStyle = "#4f74ff";
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, s * (0.5 + 0.75 * v), 0, TAU);
-        ctx.fill();
-      } else {
-        const lit = v > 0.06;
-        const r = lit ? s * 0.47 * (0.2 + 0.8 * Math.pow(v, 0.75)) * e : Math.max(0.8, s * 0.055) * e;
-        ctx.globalAlpha = lit ? 0.4 + 0.6 * v : 0.2;
-        ctx.fillStyle = "#f5f7ff";
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, r, 0, TAU);
-        ctx.fill();
-      }
+  ctx.globalAlpha = alpha;
+  for (const p of dots) {
+    const local = Math.min(1, Math.max(0, (appear * 1.7 - p.d) / 0.7));
+    if (local <= 0) continue;
+    const e = 1 - Math.pow(1 - local, 3);
+    const q = quantize(p.v);
+    ctx.beginPath();
+    if (q <= 0) {
+      ctx.fillStyle = c.line;
+      ctx.arc(p.x, p.y, off * e, 0, TAU);
+    } else {
+      // 넓이가 밝기에 비례하도록 반지름은 제곱근
+      ctx.fillStyle = p.obj ? c.accent : c.ink;
+      ctx.arc(p.x, p.y, s * 0.44 * Math.sqrt(q) * e, 0, TAU);
     }
+    ctx.fill();
   }
   ctx.globalAlpha = 1;
 }
 
-export default function PhosphenePanel({ text }: { text: string }) {
+const SWAP_MS = 380;
+
+function setupCanvas(canvas: HTMLCanvasElement, w: number, h: number) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext("2d")!;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return ctx;
+}
+
+export default function PhosphenePanel() {
   const stageRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const sceneRef = useRef<HTMLCanvasElement>(null);
+  const dotsRef = useRef<HTMLCanvasElement>(null);
   const fieldRef = useRef<Field | null>(null);
+  const prevRef = useRef<{ field: Field; at: number } | null>(null);
   const sizeRef = useRef({ w: 0, h: 0 });
-  const gazeRef = useRef<{ x: number; y: number } | null>(null);
-  const startRef = useRef<number | null>(null); // 등장 시작 시각
-  const visibleRef = useRef(false);
+  const startRef = useRef<number | null>(null);
   const rafRef = useRef(0);
 
   const reduceMotion = useReducedMotion();
   const [n, setN] = useState(MAX);
   const [layoutKey, setLayoutKey] = useState(0);
 
-  const paint = useCallback(
-    (now: number) => {
-      const ctx = canvasRef.current?.getContext("2d");
+  const colors = useCallback((): Colors => {
+    const cs = getComputedStyle(stageRef.current!);
+    return {
+      ink: cs.getPropertyValue("--ink").trim() || "#0c0c0c",
+      accent: cs.getPropertyValue("--accent").trim() || "#2452ff",
+      line: cs.getPropertyValue("--dot-off").trim() || "#cfccc3",
+    };
+  }, []);
+
+  // 등장 애니메이션과 개수 전환이 끝날 때까지만 프레임을 돌린다
+  const animate = useCallback(() => {
+    if (rafRef.current) return;
+    const tick = (now: number) => {
+      rafRef.current = 0;
+      const canvas = dotsRef.current;
       const field = fieldRef.current;
-      if (!ctx || !field) return;
-      const { w, h } = sizeRef.current;
-      const appear = reduceMotion ? 1 : startRef.current === null ? 0 : Math.min(1, (now - startRef.current) / 1600);
-      draw(ctx, field, w, h, appear, reduceMotion ? 0 : now / 1000, gazeRef.current);
-    },
-    [reduceMotion],
-  );
+      if (!canvas || !field) return;
+      const ctx = canvas.getContext("2d")!;
+      const c = colors();
+      const appear = reduceMotion ? 1 : startRef.current === null ? 0 : Math.min(1, (now - startRef.current) / 1400);
+      const prev = reduceMotion ? null : prevRef.current;
+      const k = prev ? Math.min(1, (now - prev.at) / SWAP_MS) : 1;
+      ctx.clearRect(0, 0, field.w, field.h);
+      if (prev && k < 1) drawField(ctx, prev.field, 1 - k, appear, c);
+      drawField(ctx, field, k, appear, c);
+      if (startRef.current !== null && (appear < 1 || k < 1)) rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+  }, [colors, reduceMotion]);
 
   useEffect(() => {
     const stage = stageRef.current;
-    const canvas = canvasRef.current;
-    if (!stage || !canvas) return;
-
-    // 화면에 보이는 동안만 프레임을 돌린다
-    const loop = (now: number) => {
-      paint(now);
-      rafRef.current = visibleRef.current && !reduceMotion ? requestAnimationFrame(loop) : 0;
-    };
-
+    if (!stage) return;
+    const view = stage.querySelector<HTMLElement>(".v2-sim-view")!;
     const ro = new ResizeObserver(() => {
-      const r = stage.getBoundingClientRect();
+      const r = view.getBoundingClientRect();
       if (Math.round(r.width) === Math.round(sizeRef.current.w) && Math.round(r.height) === Math.round(sizeRef.current.h)) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(r.width * dpr);
-      canvas.height = Math.round(r.height * dpr);
-      canvas.getContext("2d")?.setTransform(dpr, 0, 0, dpr, 0, 0);
       sizeRef.current = { w: r.width, h: r.height };
       setLayoutKey((k) => k + 1);
     });
-    ro.observe(stage);
-
+    ro.observe(view);
     const io = new IntersectionObserver(
       ([entry]) => {
-        visibleRef.current = entry.isIntersecting;
-        if (entry.isIntersecting) {
-          if (startRef.current === null && entry.intersectionRatio >= 0.3) startRef.current = performance.now();
-          if (!rafRef.current) rafRef.current = requestAnimationFrame(loop);
+        if (entry.isIntersecting && startRef.current === null) {
+          startRef.current = performance.now();
+          animate();
         }
       },
-      { threshold: [0, 0.3] },
+      { threshold: 0.3 },
     );
     io.observe(stage);
-
     return () => {
       ro.disconnect();
       io.disconnect();
       cancelAnimationFrame(rafRef.current);
       rafRef.current = 0;
     };
-  }, [paint, reduceMotion]);
+  }, [animate]);
+
+  // 크기가 바뀌면 두 캔버스를 맞추고 왼쪽 원본 장면을 다시 그린다
+  useEffect(() => {
+    if (layoutKey === 0 || !sceneRef.current || !dotsRef.current) return;
+    const { w, h } = sizeRef.current;
+    drawScene(setupCanvas(sceneRef.current, w, h), w, h, "line", colors());
+    setupCanvas(dotsRef.current, w, h);
+  }, [layoutKey, colors]);
 
   useEffect(() => {
     if (layoutKey === 0) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        await document.fonts.load(`800 100px ${FONT}`, text);
-      } catch {
-        /* 시스템 폰트로 진행 */
-      }
-      if (cancelled) return;
-      const { w, h } = sizeRef.current;
-      fieldRef.current = buildField(w, h, n, text);
-      paint(performance.now());
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [n, text, layoutKey, paint]);
-
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (e.pointerType !== "mouse" || !stageRef.current) return;
-    const r = stageRef.current.getBoundingClientRect();
-    gazeRef.current = { x: e.clientX - r.left, y: e.clientY - r.top };
-    if (reduceMotion) paint(performance.now());
-  };
-  const onPointerLeave = () => {
-    gazeRef.current = null;
-    if (reduceMotion) paint(performance.now());
-  };
+    const { w, h } = sizeRef.current;
+    const old = fieldRef.current;
+    fieldRef.current = buildField(w, h, n);
+    // 점 개수만 바뀐 경우에만 겹쳐서 넘어간다
+    prevRef.current = old && old.w === w && old.h === h ? { field: old, at: performance.now() } : null;
+    animate();
+  }, [n, layoutKey, animate]);
 
   const t = toT(n);
 
   return (
-    <figure className="v2-panel">
-      <div className="v2-panel-top">
-        <span>Phosphene simulation</span>
-        <span>전극 {MIN}–{MAX.toLocaleString()}</span>
-      </div>
-      <div ref={stageRef} className="v2-stage" onPointerMove={onPointerMove} onPointerLeave={onPointerLeave}>
-        <canvas ref={canvasRef} aria-hidden />
-      </div>
-      <figcaption className="v2-panel-bar">
-        <div className="v2-readout">
-          <p className="v2-count">
-            {n.toLocaleString()}
-            <span>개의 점</span>
+    <figure className="v2-sim">
+      <div ref={stageRef} className="v2-sim-stage">
+        <div className="v2-sim-pane">
+          <p className="v2-sim-label">원본 장면</p>
+          <div className="v2-sim-view">
+            <canvas ref={sceneRef} aria-hidden />
+          </div>
+        </div>
+        <div className="v2-sim-pane">
+          <p className="v2-sim-label">
+            전극 <b>{n.toLocaleString()}</b>개로 본 장면
           </p>
-          <p className="v2-panel-caption" aria-live="polite">
+          <div className="v2-sim-view">
+            <canvas ref={dotsRef} role="img" aria-label={`보행 장면을 전극 ${n.toLocaleString()}개의 점으로 나타낸 모습`} />
+          </div>
+        </div>
+      </div>
+      <figcaption className="v2-sim-bar">
+        <div>
+          <ul className="v2-sim-legend">
+            <li className="obj">핵심 객체 (사람, 기둥)</li>
+            <li>구조 정보 (길의 경계, 횡단보도, 벽)</li>
+          </ul>
+          <p className="v2-sim-caption" aria-live="polite">
             {captionFor(n)}
           </p>
         </div>
@@ -251,13 +333,19 @@ export default function PhosphenePanel({ text }: { text: string }) {
             step={0.001}
             value={t}
             onChange={(e) => setN(toN(Number(e.target.value)))}
-            aria-label="점 개수"
+            aria-label="전극 개수"
             aria-valuetext={`${n.toLocaleString()}개`}
             style={{ "--p": `${t * 100}%` } as React.CSSProperties}
           />
           <div className="v2-presets">
             {PRESETS.map((p) => (
-              <button key={p.n} type="button" aria-pressed={n === p.n} onClick={() => setN(p.n)}>
+              <button
+                key={p.n}
+                type="button"
+                aria-pressed={n === p.n}
+                onClick={() => setN(p.n)}
+                style={{ "--t": toT(p.n) } as React.CSSProperties}
+              >
                 {p.label}
                 {p.note && <small>{p.note}</small>}
               </button>

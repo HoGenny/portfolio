@@ -19,6 +19,8 @@ export type ProjectMeta = {
   status?: string;
   /** 예: "AI 파트 담당", "개인 프로젝트" */
   role?: string;
+  /** true면 프로젝트 섹션 위쪽에 배너가 있는 큰 카드로 보여 준다 */
+  featured?: boolean;
   /** true면 목록에서 숨김 (파일은 보관) */
   hidden?: boolean;
 };

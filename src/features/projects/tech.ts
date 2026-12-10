@@ -21,6 +21,7 @@ const TECH_LABEL: Record<string, string> = {
   typescript: "TypeScript",
   flutter: "Flutter",
   fastapi: "FastAPI",
+  docker: "Docker",
 };
 
 export function techLabel(key: string) {

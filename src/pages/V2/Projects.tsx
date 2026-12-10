@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState, type ComponentType, type PointerEvent } from "react";
-import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
+import { useEffect, useMemo, useState, type ComponentType } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { getAllProjects, getProjectDetail } from "../../features/projects/content";
 import { techLabel } from "../../features/projects/tech";
@@ -15,80 +14,63 @@ const CATEGORY_LABEL: Record<ProjectCategoryKey, string> = {
   cs: "CS",
 };
 
-/** 프로젝트 목록: 큰 제목이 한 줄씩. 누르면 오른쪽에서 상세 시트가 열린다 */
+/** 대표 프로젝트는 배너가 있는 큰 카드로, 나머지는 한 줄 목록으로. 누르면 오른쪽에서 상세 시트가 열린다 */
 export default function ProjectList() {
   const projects = useMemo(() => getAllProjects(), []);
+  const featured = projects.filter((p) => p.featured);
+  const others = projects.filter((p) => !p.featured);
   const [selected, setSelected] = useState<ProjectMeta | null>(null);
-  const [hovered, setHovered] = useState<ProjectMeta | null>(null);
-  const reduceMotion = useReducedMotion();
-  // 미리보기 이미지가 커서를 살짝 늦게 따라오도록 스프링을 건다
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const sx = useSpring(x, { stiffness: 260, damping: 28, mass: 0.6 });
-  const sy = useSpring(y, { stiffness: 260, damping: 28, mass: 0.6 });
-  const onMove = (e: PointerEvent) => {
-    if (e.pointerType !== "mouse") return;
-    x.set(e.clientX);
-    y.set(e.clientY);
-  };
 
   return (
     <>
-      <ul className="v2-projects" onPointerMove={onMove} onPointerLeave={() => setHovered(null)}>
-        {projects.map((p, i) => (
-          <li key={p.slug} className="v2-band">
-            <Reveal delay={Math.min(i, 3) * 0.06}>
-            <button
-              type="button"
-              className="v2-project"
-              onClick={() => setSelected(p)}
-              onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(p)}
-            >
-              <span className="v2-project-no">{String(i + 1).padStart(2, "0")}</span>
-              <span className="v2-project-main">
-                <span className="v2-project-title">
+      <div className="v2-band v2-cols2 v2-featured">
+        {featured.map((p, i) => (
+          <div key={p.slug} className="v2-cell">
+            <Reveal delay={i * 0.08}>
+              <button type="button" className="v2-feature" onClick={() => setSelected(p)}>
+                {p.thumbnail && <img src={p.thumbnail} alt="" loading="lazy" />}
+                <span className="v2-kicker">
+                  {p.period} · {p.role}
+                  {p.teamSize && p.teamSize > 1 ? `, ${p.teamSize}명` : ""}
+                </span>
+                <span className="v2-feature-title">
                   {p.title}
                   {p.status && <em>{p.status}</em>}
                 </span>
-                <span className="v2-project-summary">{p.summary}</span>
-                {p.thumbnail && <img className="v2-project-thumb" src={p.thumbnail} alt="" loading="lazy" />}
-              </span>
-              <span className="v2-project-meta">
-                <span>{p.period}</span>
-                <span>
-                  {p.role}
-                  {p.teamSize && p.teamSize > 1 ? `, ${p.teamSize}명` : ""}
+                <span className="v2-feature-summary">{p.summary}</span>
+                <span className="v2-feature-more">자세히 보기</span>
+              </button>
+            </Reveal>
+          </div>
+        ))}
+      </div>
+
+      <div className="v2-band v2-subhead">
+        <h3>수업·개인 프로젝트</h3>
+        <span>{others.length}개</span>
+      </div>
+      <ul className="v2-projects">
+        {others.map((p, i) => (
+          <li key={p.slug} className="v2-band">
+            <Reveal delay={Math.min(i, 3) * 0.05}>
+              <button type="button" className="v2-project sm" onClick={() => setSelected(p)}>
+                <span className="v2-project-no">{String(i + 1).padStart(2, "0")}</span>
+                <span className="v2-project-main">
+                  <span className="v2-project-title">{p.title}</span>
+                  <span className="v2-project-summary">{p.summary}</span>
                 </span>
-              </span>
-              <span className="v2-project-go" aria-hidden>
-                ↗
-              </span>
-            </button>
+                <span className="v2-project-meta">
+                  <span>{p.period}</span>
+                  <span>{p.role}</span>
+                </span>
+                <span className="v2-project-go" aria-hidden>
+                  ↗
+                </span>
+              </button>
             </Reveal>
           </li>
         ))}
       </ul>
-      <AnimatePresence>
-        {hovered?.thumbnail && !selected && (
-          <motion.div
-            key="preview"
-            className="v2-preview"
-            aria-hidden
-            style={{ left: reduceMotion ? x : sx, top: reduceMotion ? y : sy }}
-            initial={{ opacity: 0, scale: 0.85 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.85 }}
-            transition={{ duration: 0.25 }}
-          >
-            {/* 모든 이미지를 겹쳐 두고 투명도만 바꿔, 프로젝트를 옮겨 갈 때 깜빡이지 않게 한다 */}
-            {projects
-              .filter((p) => p.thumbnail)
-              .map((p) => (
-                <img key={p.slug} src={p.thumbnail} alt="" className={p.slug === hovered.slug ? "on" : undefined} />
-              ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
       <ProjectSheet project={selected} onClose={() => setSelected(null)} />
     </>
   );
