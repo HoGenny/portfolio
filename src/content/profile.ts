@@ -119,6 +119,22 @@ export const publications: Publication[] = [
     date: "2026.12",
     badges: ["Accepted", "Oral", "제1저자"],
   },
+  {
+    title:
+      "Automated Rehabilitation Assessment System for Spinal Cord Injured Rats Using DeepLabCut-Based Ladder Test Analysis",
+    authors: [
+      { name: "Jung, G." },
+      { name: "Shin, H.", me: true },
+      { name: "Youn, M." },
+      { name: "Jeon, M." },
+      { name: "Baek, C." },
+      { name: "Kim, J." },
+    ],
+    venue: "2026년 대한전자공학회 하계종합학술대회 (IEIE 2026)",
+    place: "제주",
+    date: "2026.06",
+    badges: ["Poster", "공저자"],
+  },
 ];
 
 export type TimelineItem = {
