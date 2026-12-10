@@ -1,4 +1,4 @@
-# HoGenny Portfolio
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/cover-dark.webp" /><img src="docs/cover-light.webp" width="100%" alt="Portfolio: 연구와 프로젝트를 한곳에 모은 개인 사이트. 첫 화면, 연구 소개 포스핀 패널, 모바일 화면" /></picture>
 
 **연구 경험, 논문, 프로젝트를 한곳에 모아 둔 개인 포트폴리오 사이트입니다.**
 
