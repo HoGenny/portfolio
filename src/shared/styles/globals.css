@@ -1,156 +1,83 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
+/* 맥·iOS가 아닌 기기용 대체 폰트 (SF Pro / Apple SD Gothic Neo와 비슷하게 설계됨) */
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 @import "highlight.js/styles/github-dark.css";
 
-html { scroll-behavior: smooth; }
-html, body, #root { height: 100%; }
-#root { background: transparent; }
+/* =========================================================
+   Design tokens — macOS / apple.com 톤
+   - paper/surface/ink/muted/line: 밝은 회색 배경 + 흰 카드
+   - accent: 링크 텍스트(#0066cc, AA), blue: 버튼 배경
+   - field/glow: 인공망막 시뮬레이터 창 내부(어두운 시야 + 빛 점)
+   ========================================================= */
+@theme {
+  --color-paper: #f5f5f7;
+  --color-surface: #ffffff;
+  --color-ink: #1d1d1f;
+  --color-muted: #6e6e73;
+  --color-line: #d2d2d7;
+  --color-accent: #0066cc;
+  --color-blue: #0071e3;
+  --color-field: #0b0f22;
+  --color-field-2: #141a36;
+  --color-glow: #ffcb6b;
 
+  /* Apple 기기: 시스템 폰트(SF Pro + Apple SD Gothic Neo) 그대로 / 그 외: Pretendard */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple SD Gothic Neo", "Pretendard Variable", Pretendard, "Helvetica Neue", sans-serif;
 
-:root{
-  --bg0:#070b14;
-  --bg1:#0b1220;
-
-  --panel: rgba(255,255,255,0.06);
-  --panel2: rgba(255,255,255,0.08);
-  --border: rgba(255,255,255,0.10);
-
-  --text: rgba(255,255,255,0.92);
-  --muted: rgba(255,255,255,0.65);
-
-  --accent: #58e08f;
+  --shadow-window: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 22px 70px 4px rgba(0, 0, 0, 0.14);
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.06);
 }
 
-body{
-  margin:0;
-  color: var(--text);
-  background: #070b14; /* ✅ 단색 베이스 */
-  font-family: ui-sans-serif, system-ui;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "tnum" 0;
+    -webkit-font-smoothing: antialiased;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-glow) 55%, transparent);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
 }
 
-/* ✅ 페이지 전체에 고정되는 배경 레이어 (끊김 방지) */
-body::before{
-  content:"";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-
-  /* 단색 + 은은한 모던 남색 분위기만 */
-  background:
-    radial-gradient(900px 520px at 50% -10%, rgba(27, 43, 74, 0.95) 0%, rgba(11, 18, 32, 0.95) 52%, rgba(7, 11, 20, 1) 100%);
-}
-
-
-/* ====== reusable ====== */
-.pf-container{ max-width: 1120px; margin: 0 auto; padding: 0 24px; }
-.pf-section{ padding: 120px 0; }
-.pf-section{
-  position: relative;
-}
-.pf-section::before{
-  content:"";
-  position:absolute;
-  inset:-40px 0;
-  pointer-events:none;
-  background: radial-gradient(900px 260px at 50% 0%, rgba(255,255,255,0.04), transparent 60%);
-  opacity: 0.35;
-}
-
-.pf-kicker{
-  color: var(--accent);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  text-align: center;
-}
-.pf-title{
-  text-align: center;
-  font-size: 44px;
-  line-height: 1.12;
-  font-weight: 900;
-  letter-spacing: -0.03em;
-  margin-top: 12px;
-}
-.pf-muted{ color: var(--muted); }
-
-.pf-card{
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 22px;
-}
-
-.pf-glass{
-  background: var(--panel2);
-  border: 1px solid var(--border);
-  box-shadow: 0 30px 80px rgba(0,0,0,0.35);
-}
-
-.pf-divider{
-  height: 1px;
-  width: 100%;
-  background: rgba(255,255,255,0.08);
-}
-
-.pf-focus-ring:focus-visible{
-  outline: 2px solid rgba(88,224,143,0.55);
-  outline-offset: 3px;
-  border-radius: 999px;
-}
-
-/* Project cards */
-.pf-project-card{
-  min-height: 320px;               /* 캡쳐처럼 큼 */
-  padding: 34px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.10);
-  border-radius: 22px;
-
-  transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
-}
-.pf-project-card:hover{
-  background: rgba(255,255,255,0.08);
-  border-color: rgba(255,255,255,0.18);
-  transform: translateY(-2px);
-}
-
-/* 🔹 코드 블록 제목 스타일 */
+/* ===== MDX 케이스 스터디 코드 블록 ===== */
 .rehype-code-title {
-  /* 배경색 강제 적용 (!bg-...) */
-  @apply !bg-[#0d1117] text-gray-400 text-xs font-bold px-4 py-2 rounded-t-md border border-b-0 border-white/10 mt-6;
-
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  background: #0d1117;
+  color: #9ca3af;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.5rem 1rem;
+  border-radius: 0.375rem 0.375rem 0 0;
+  margin-top: 1.5rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
-
-/* 제목 바로 아래에 붙는 코드 블록 */
 .rehype-code-title + pre {
-  /* 마진 0, 윗부분 둥글기 제거를 둘 다 강제(!_)합니다 */
-  @apply !mt-0 !rounded-t-none;
+  margin-top: 0 !important;
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
 }
-
-.prose pre {
-  /* 긴 코드도 화면 안에서 줄바꿈되도록 강제 설정 */
-  @apply !whitespace-pre-wrap !break-words !overflow-visible;
-}
-
+.prose pre,
 .prose pre code {
-  /* 코드 내부 텍스트도 줄바꿈 허용 */
-  @apply !whitespace-pre-wrap !break-words;
-}
-
-/* ====== responsive tweaks ====== */
-@media (max-width: 960px) {
-  .pf-container { padding: 0 18px; }
-  .pf-section { padding: 96px 0; }
-  .pf-title { font-size: 36px; }
-}
-
-@media (max-width: 640px) {
-  .pf-container { padding: 0 16px; }
-  .pf-section { padding: 78px 0; }
-  .pf-title { font-size: 30px; line-height: 1.18; }
-  .pf-kicker { font-size: 14px; }
+  white-space: pre-wrap !important;
+  word-break: break-word !important;
 }

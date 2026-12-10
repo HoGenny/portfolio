@@ -1,7 +1,6 @@
+import { MotionConfig } from "motion/react";
+
 export default function SiteShell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="min-h-screen">
-      <main className="pf-container pt-0 pb-28 overflow-visible">{children}</main>
-    </div>
-  );
+  // reducedMotion="user": OS의 '동작 줄이기' 설정을 따름
+  return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }

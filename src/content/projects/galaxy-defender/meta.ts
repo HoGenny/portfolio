@@ -9,6 +9,9 @@ const meta: ProjectMeta = {
   tags: ["java", "eclipse"],
   teamSize: 1,
   period: "2025.12",
+  order: 5,
+  role: "개인 프로젝트",
+  thumbnail: "/projects/galaxy-defender.webp",
   highlights: [
     "Player/Enemy/Boss 등 클래스로 책임 분리(OOP)",
     "Thread 기반 60FPS 게임 루프 구현",

@@ -9,7 +9,16 @@ export type ProjectMeta = {
   teamSize?: number;
   period?: string;
   tags: string[];
+  /** public 기준 경로. 예: /projects/dalm.webp (가로:세로 약 2.3:1) */
   thumbnail?: string;
-  links: { github?: string; demo?: string };
+  links: { github?: string; demo?: string; appStore?: string };
   highlights: string[];
+  /** 정렬 순서 (작을수록 앞) */
+  order?: number;
+  /** 예: "진행 중" */
+  status?: string;
+  /** 예: "AI 파트 담당", "개인 프로젝트" */
+  role?: string;
+  /** true면 목록에서 숨김 (파일은 보관) */
+  hidden?: boolean;
 };

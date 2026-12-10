@@ -9,6 +9,8 @@ const meta: ProjectMeta = {
   tags: ["python", "git", "github", "markdown"],
   teamSize: 1,
   period: "2025.03 ~ 2025.06",
+  order: 6,
+  role: "학습 아카이브",
   highlights: [
     "정렬(선택/삽입/버블/퀵/머지/쉘/카운팅) 직접 구현",
     "탐색(선형/이분), 자료구조(스택/큐/덱/해싱) 구현",
