@@ -9,7 +9,7 @@ const meta: ProjectMeta = {
   tags: ["python", "pytorch"],
   teamSize: 1,
   period: "2024.05 ~ 2024.06",
-  order: 4,
+  order: 6,
   role: "개인 프로젝트 · 자연어처리 수업",
   thumbnail: "/projects/korean-qa-bert-demo.webp",
   highlights: [

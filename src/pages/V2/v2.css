@@ -329,6 +329,12 @@
   .v2-feature:hover .v2-feature-more::after { transform: translateX(4px); }
 }
 
+/* 대표 카드가 넷이면 2×2로: 둘째 줄 위에 선, 왼쪽 칸에는 세로선 없음 */
+@media (min-width: 900px) {
+  .v2-featured > :nth-child(2n + 1) { border-left: 0; }
+  .v2-featured > :nth-child(n + 3) { border-top: 1px solid var(--line); }
+}
+
 /* ---------- 수업·개인 프로젝트: 작은 한 줄 목록 ---------- */
 .v2-subhead { display: flex; justify-content: space-between; align-items: baseline; padding: clamp(28px, 3vw, 44px) var(--cell) 14px; }
 .v2-subhead h3 { font-size: 15px; font-weight: 600; }
@@ -352,3 +358,9 @@
 .v2-sheet-body .prose :where(li) { margin: 0.3em 0; }
 .v2-sheet-body .prose :where(hr) { margin: 2.4em 0; border: 0; border-top: 1px solid var(--line); }
 .v2-sheet-body .prose :where(blockquote) { padding-left: 1em; border-left: 3px solid var(--line); color: var(--soft); }
+
+/* 수업·개인 프로젝트 목록 끝의 더보기 */
+.v2-more { display: flex; justify-content: center; padding: clamp(14px, 1.6vw, 22px) var(--cell); }
+.v2-more button { font: inherit; font-size: 15px; font-weight: 600; color: inherit; background: none; border: 0; padding: 6px 4px; cursor: pointer; border-bottom: 1px solid var(--ink); }
+.v2-more button span { margin-left: 4px; color: var(--muted); font-weight: 500; }
+@media (hover: hover) { .v2-more button:hover { color: var(--accent); border-color: var(--accent); } }

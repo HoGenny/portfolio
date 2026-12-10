@@ -9,7 +9,8 @@ const meta: ProjectMeta = {
   tags: ["java"],
   teamSize: 1,
   period: "2025.12",
-  order: 5,
+  order: 8,
+  more: true,
   role: "개인 프로젝트 · Java 수업",
   thumbnail: "/projects/galaxy-defender.webp",
   highlights: [

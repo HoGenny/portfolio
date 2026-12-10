@@ -9,7 +9,7 @@ const meta: ProjectMeta = {
   tags: ["aws", "nodejs", "dynamodb", "javascript"],
   teamSize: 1,
   period: "2025.11 ~ 2025.12",
-  order: 2,
+  order: 5,
   role: "개인 프로젝트 · 클라우드 네이티브 수업",
   thumbnail: "/projects/serverless-ai-guestbook.webp",
   highlights: [

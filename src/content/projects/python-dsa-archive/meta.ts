@@ -9,7 +9,7 @@ const meta: ProjectMeta = {
   tags: ["python"],
   teamSize: 1,
   period: "2025.03 ~ 2025.06",
-  order: 6,
+  order: 7,
   role: "개인 학습 · 자료구조 수업",
   highlights: [
     "정렬 7종, 탐색, 스택·큐·덱·힙·연결 리스트 직접 구현",

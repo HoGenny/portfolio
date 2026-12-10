@@ -9,6 +9,8 @@ const HIDE_IN_STACK = new Set(["git", "github", "markdown"]);
 const CATEGORY_LABEL: Record<ProjectCategoryKey, string> = {
   ai: "AI",
   "full-stack": "Full-Stack",
+  frontend: "Frontend",
+  research: "Research",
   cloud: "Cloud",
   java: "Java",
   cs: "CS",
@@ -19,6 +21,9 @@ export default function ProjectList() {
   const projects = useMemo(() => getAllProjects(), []);
   const featured = projects.filter((p) => p.featured);
   const others = projects.filter((p) => !p.featured);
+  const [showMore, setShowMore] = useState(false);
+  const moreCount = others.filter((p) => p.more).length;
+  const listed = showMore ? others : others.filter((p) => !p.more);
   const [selected, setSelected] = useState<ProjectMeta | null>(null);
 
   return (
@@ -49,8 +54,8 @@ export default function ProjectList() {
         <h3>수업·개인 프로젝트</h3>
         <span>{others.length}개</span>
       </div>
-      <ul className="v2-projects">
-        {others.map((p, i) => (
+      <ul className="v2-projects" id="v2-project-list">
+        {listed.map((p, i) => (
           <li key={p.slug} className="v2-band">
             <Reveal delay={Math.min(i, 3) * 0.05}>
               <button type="button" className="v2-project sm" onClick={() => setSelected(p)}>
@@ -71,6 +76,13 @@ export default function ProjectList() {
           </li>
         ))}
       </ul>
+      {moreCount > 0 && !showMore && (
+        <div className="v2-band v2-more">
+          <button type="button" onClick={() => setShowMore(true)} aria-controls="v2-project-list" aria-expanded={showMore}>
+            더보기 <span>+{moreCount}</span>
+          </button>
+        </div>
+      )}
       <ProjectSheet project={selected} onClose={() => setSelected(null)} />
     </>
   );

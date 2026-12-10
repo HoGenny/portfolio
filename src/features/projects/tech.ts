@@ -22,6 +22,9 @@ const TECH_LABEL: Record<string, string> = {
   flutter: "Flutter",
   fastapi: "FastAPI",
   docker: "Docker",
+  vite: "Vite",
+  mdx: "MDX",
+  canvas: "Canvas 2D",
 };
 
 export function techLabel(key: string) {

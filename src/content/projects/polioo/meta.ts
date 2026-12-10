@@ -10,7 +10,7 @@ const meta: ProjectMeta = {
   teamSize: 4,
   period: "2025.03 ~ 2026.12",
   featured: true,
-  order: 3,
+  order: 2,
   role: "팀 프로젝트",
   thumbnail: "/projects/polioo.webp",
   highlights: [
